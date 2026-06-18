@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>逃离缅甸 · Escape from Myanmar</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <!-- 3D 渲染画布 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 准星 -->
+    <div id="crosshair" class="hidden">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-dot"></span>
+    </div>
+
+    <!-- 受击红屏 -->
+    <div id="damage-flash"></div>
+    <!-- 命中提示 -->
+    <div id="hitmarker" class="hidden">✕</div>
+
+    <!-- 抬头显示 HUD -->
+    <div id="hud" class="hidden">
+      <div id="top-bar">
+        <div id="objective">目标：搜刮物资并撤离</div>
+        <div id="raid-timer">10:00</div>
+        <div id="extract-info"></div>
+      </div>
+
+      <div id="compass-wrap">
+        <div id="compass"></div>
+      </div>
+
+      <canvas id="minimap" width="220" height="220"></canvas>
+
+      <div id="bottom-left">
+        <div class="stat-row">
+          <span class="stat-label">生命</span>
+          <div class="bar"><div id="hp-fill" class="bar-fill hp"></div></div>
+          <span id="hp-text" class="stat-num">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">护甲</span>
+          <div class="bar"><div id="armor-fill" class="bar-fill armor"></div></div>
+          <span id="armor-text" class="stat-num">50</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">体力</span>
+          <div class="bar"><div id="stamina-fill" class="bar-fill stamina"></div></div>
+        </div>
+      </div>
+
+      <div id="bottom-right">
+        <div id="weapon-name">AK-12</div>
+        <div id="ammo"><span id="ammo-mag">30</span> / <span id="ammo-reserve">120</span></div>
+        <div id="loot-value">战利品 ₭ 0</div>
+        <div id="kills">击杀 0</div>
+      </div>
+
+      <div id="interact-prompt" class="hidden"></div>
+      <div id="search-bar-wrap" class="hidden"><div id="search-bar"></div></div>
+
+      <div id="toast"></div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="overlay">
+      <div class="menu-card">
+        <h1 class="title">逃离缅甸</h1>
+        <p class="subtitle">ESCAPE FROM MYANMAR · 3D 搜打撤行动</p>
+        <div class="briefing">
+          <p>渗入战区，搜刮高价值物资，击退敌对武装，活着抵达撤离点。</p>
+          <p>死亡将失去身上的一切。</p>
+        </div>
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd> 移动</div>
+          <div><kbd>鼠标</kbd> 视角</div>
+          <div><kbd>左键</kbd> 射击</div>
+          <div><kbd>右键</kbd> 瞄准</div>
+          <div><kbd>Shift</kbd> 疾跑</div>
+          <div><kbd>空格</kbd> 跳跃</div>
+          <div><kbd>Ctrl</kbd> 蹲下</div>
+          <div><kbd>R</kbd> 换弹</div>
+          <div><kbd>F</kbd> 搜刮 / 互动</div>
+          <div><kbd>1 2</kbd> 切换武器</div>
+          <div><kbd>Tab</kbd> 背包</div>
+          <div><kbd>Esc</kbd> 暂停</div>
+        </div>
+        <div class="difficulty">
+          <span>敌人强度</span>
+          <button class="diff-btn" data-diff="easy">轻度</button>
+          <button class="diff-btn active" data-diff="normal">标准</button>
+          <button class="diff-btn" data-diff="hard">高危</button>
+        </div>
+        <button id="start-btn" class="primary-btn">进入战局</button>
+        <p class="hint">提示：点击画面锁定鼠标，按 Esc 解锁</p>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="pause" class="overlay hidden">
+      <div class="menu-card">
+        <h2>已暂停</h2>
+        <button id="resume-btn" class="primary-btn">继续行动</button>
+        <button id="abort-btn" class="ghost-btn">放弃撤离</button>
+      </div>
+    </div>
+
+    <!-- 背包 -->
+    <div id="inventory-screen" class="overlay hidden">
+      <div class="menu-card wide">
+        <h2>背包 / 战利品</h2>
+        <div id="inv-grid"></div>
+        <div id="inv-summary"></div>
+        <button id="inv-close" class="ghost-btn">关闭 (Tab)</button>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="result" class="overlay hidden">
+      <div class="menu-card">
+        <h1 id="result-title">已撤离</h1>
+        <p id="result-sub"></p>
+        <div id="result-stats"></div>
+        <button id="result-btn" class="primary-btn">再次出击</button>
+      </div>
+    </div>
+
+    <!-- 加载 -->
+    <div id="loading" class="overlay">
+      <div class="loader">部署中…</div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
