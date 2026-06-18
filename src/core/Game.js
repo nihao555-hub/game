@@ -57,6 +57,9 @@ export class Game {
     this.hud.setLoading(false);
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
+
+    // 开发期调试钩子（生产构建中 import.meta.env.DEV 为 false，会被摇树删除）
+    if (import.meta.env && import.meta.env.DEV) window.__game = this;
   }
 
   _bindUI() {
