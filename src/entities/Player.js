@@ -7,12 +7,20 @@ const CROUCH_EYE = 1.05;
 const RADIUS = 0.42;
 
 export class Player {
-  constructor(camera, input, world, audio) {
+  constructor(camera, input, world, audio, opts = {}) {
     this.camera = camera;
     this.input = input;
     this.world = world;
     this.colliders = world.colliders;
     this.audio = audio;
+
+    this.sensBase = 0.0022;
+    this.sensMult = opts.sensitivity ?? 1;
+    this.baseFov = opts.fov ?? 78;
+    this.invertY = !!opts.invertY;
+    this.trauma = 0;            // 镜头震动能量 0..1
+    this.camera.fov = this.baseFov;
+    this.camera.updateProjectionMatrix();
 
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
@@ -30,7 +38,6 @@ export class Player {
     this.stamina = 100;
     this.alive = true;
 
-    this.sensitivity = 0.0022;
     this.recoilKick = 0;       // 累积后坐（pitch 抬升）
     this.bobT = 0;
     this.ads = 0;              // 0..1 开镜程度
@@ -43,6 +50,9 @@ export class Player {
   }
 
   get weapon() { return this.weapons[this.weaponIndex]; }
+
+  setSensitivity(v) { this.sensMult = v; }
+  addTrauma(a) { this.trauma = Math.min(1, this.trauma + a); }
 
   spawn(v) {
     this.pos.copy(v);
@@ -142,14 +152,15 @@ export class Player {
     const factor = 1 - this.ads * 0.5;
     this.recoilKick += w.recoil * factor;
     this.yaw += (Math.random() - 0.5) * w.recoil * 0.5 * factor;
+    this.addTrauma(Math.min(0.5, w.recoil * 9 * factor));
   }
 
   _look(dt) {
     const dx = this.input.mouseDX;
     const dy = this.input.mouseDY;
-    const sens = this.sensitivity * (this.ads > 0.5 ? 0.55 : 1);
+    const sens = this.sensBase * this.sensMult * (this.ads > 0.5 ? 0.55 : 1);
     this.yaw -= dx * sens;
-    this.pitch -= dy * sens;
+    this.pitch -= dy * sens * (this.invertY ? -1 : 1);
     // 后坐恢复
     this.pitch += this.recoilKick;
     this.recoilKick *= Math.pow(0.0001, dt); // 快速衰减施加量
@@ -260,16 +271,38 @@ export class Player {
     this._move(dt);
     this._updateViewmodel(dt);
 
+    // 镜头震动（受击 / 开火 / 疾跑）
+    this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    const sh = this.trauma * this.trauma;
+    const tt = performance.now() * 0.06;
+    const shakeX = (Math.sin(tt * 1.7) + Math.sin(tt * 3.1) * 0.5) * 0.026 * sh;
+    const shakeY = (Math.sin(tt * 2.3) + Math.sin(tt * 1.1) * 0.5) * 0.026 * sh;
+    const shakeZ = (Math.sin(tt * 1.3) + Math.sin(tt * 2.7) * 0.5) * 0.05 * sh;
+
     // 应用到相机
     this.camera.position.set(this.pos.x, this.pos.y + this.eye, this.pos.z);
     this.camera.rotation.order = 'YXZ';
-    this.camera.rotation.y = this.yaw;
-    this.camera.rotation.x = this.pitch;
+    this.camera.rotation.y = this.yaw + shakeY;
+    this.camera.rotation.x = this.pitch + shakeX;
+    this.camera.rotation.z = shakeZ;
     // 开镜窄视角
-    const targetFov = 75 - this.ads * 22;
+    const targetFov = this.baseFov - this.ads * 22;
     if (Math.abs(this.camera.fov - targetFov) > 0.1) {
       this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 14);
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  dispose() {
+    if (this.vm && this.camera) this.camera.remove(this.vm);
+    if (this.gunMesh) {
+      this.gunMesh.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach((x) => x.dispose()); }
+      });
+    }
+    this.camera.rotation.z = 0;
+    this.camera.fov = this.baseFov;
+    this.camera.updateProjectionMatrix();
   }
 }
