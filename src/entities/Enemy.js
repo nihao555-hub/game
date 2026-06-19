@@ -125,9 +125,10 @@ export class Enemy {
     this.deadTimer = 0;
     this.hpBg.visible = false;
     this.hpFill.visible = false;
-    // 倒地
-    this.group.rotation.z = Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1);
-    this.group.position.y -= 0.4;
+    this.muzzle.visible = false;
+    // 倒地方向（在 update 中平滑插值）
+    this._fallDir = Math.random() < 0.5 ? 1 : -1;
+    this._fallYaw = this.yaw;
     this.head.userData.enemy = null;
     this.hitBody.userData.enemy = null;
   }
@@ -164,6 +165,10 @@ export class Enemy {
   update(dt, player, colliders) {
     if (!this.alive) {
       this.deadTimer += dt;
+      const k = Math.min(1, this.deadTimer / 0.55);
+      const ease = 1 - (1 - k) * (1 - k);
+      this.group.rotation.set(0, this._fallYaw, (Math.PI / 2) * this._fallDir * ease);
+      this.group.position.y = -0.42 * ease;
       return;
     }
     if (this.muzzleTimer > 0) {
@@ -190,11 +195,19 @@ export class Enemy {
       this.state = 'combat';
       const inRange = dist < this.cfg.attack;
       if (canSee && inRange) {
-        // 站定射击 + 轻微侧移
+        // 站定射击 + 战术侧移（躲避玩家火力）
         this.yaw = Math.atan2(toX, toZ);
         this._strafeT = (this._strafeT || 0) + dt;
+        if (this._strafeT > 1.1 + Math.random()) { this._strafeT = 0; this._strafeDir = Math.random() < 0.5 ? 1 : -1; }
         if (dist > this.cfg.attack * 0.5) {
           this._moveToward(player.pos.x, player.pos.z, this.cfg.speed * 0.5, dt, colliders);
+        } else if (this._strafeDir) {
+          const d = Math.max(0.001, dist);
+          const px = -toZ / d, pz = toX / d;
+          const r = colliders.resolve(this.pos.x, this.pos.z,
+            this.pos.x + px * this._strafeDir * this.cfg.speed * 0.7 * dt,
+            this.pos.z + pz * this._strafeDir * this.cfg.speed * 0.7 * dt, 0.45);
+          this.pos.x = r.x; this.pos.z = r.z;
         }
         this.fireTimer -= dt;
         if (this.fireTimer <= 0) {

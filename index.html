@@ -21,8 +21,14 @@
 
     <!-- 受击红屏 -->
     <div id="damage-flash"></div>
+    <!-- 低血脉冲晕影 -->
+    <div id="lowhp"></div>
     <!-- 命中提示 -->
     <div id="hitmarker" class="hidden">✕</div>
+    <!-- 受击方向指示 -->
+    <div id="dmg-dir"></div>
+    <!-- 浮动伤害数字 -->
+    <div id="floatlayer"></div>
 
     <!-- 抬头显示 HUD -->
     <div id="hud" class="hidden">
@@ -65,6 +71,7 @@
       <div id="interact-prompt" class="hidden"></div>
       <div id="search-bar-wrap" class="hidden"><div id="search-bar"></div></div>
 
+      <div id="killfeed"></div>
       <div id="toast"></div>
     </div>
 
@@ -98,6 +105,7 @@
           <button class="diff-btn" data-diff="hard">高危</button>
         </div>
         <button id="start-btn" class="primary-btn">进入战局</button>
+        <button id="settings-btn" class="ghost-btn">画质 / 设置</button>
         <p class="hint">提示：点击画面锁定鼠标，按 Esc 解锁</p>
       </div>
     </div>
@@ -107,6 +115,7 @@
       <div class="menu-card">
         <h2>已暂停</h2>
         <button id="resume-btn" class="primary-btn">继续行动</button>
+        <button id="settings-btn-pause" class="ghost-btn">画质 / 设置</button>
         <button id="abort-btn" class="ghost-btn">放弃撤离</button>
       </div>
     </div>
@@ -128,6 +137,41 @@
         <p id="result-sub"></p>
         <div id="result-stats"></div>
         <button id="result-btn" class="primary-btn">再次出击</button>
+      </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings" class="overlay hidden">
+      <div class="menu-card">
+        <h2>画质 / 设置</h2>
+        <div class="settings-grid">
+          <label class="set-row">
+            <span>画质预设</span>
+            <select id="set-quality">
+              <option value="low">流畅 (Low)</option>
+              <option value="medium">均衡 (Medium)</option>
+              <option value="high">高 (High)</option>
+              <option value="ultra">极致 (Ultra)</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span>视野 FOV (<i id="set-fov-val">78</i>)</span>
+            <input id="set-fov" type="range" min="60" max="100" step="1" />
+          </label>
+          <label class="set-row">
+            <span>鼠标灵敏度 (<i id="set-sens-val">1.00</i>)</span>
+            <input id="set-sens" type="range" min="0.2" max="2.5" step="0.05" />
+          </label>
+          <label class="set-row">
+            <span>音量 (<i id="set-vol-val">70</i>%)</span>
+            <input id="set-volume" type="range" min="0" max="1" step="0.05" />
+          </label>
+          <label class="set-row inline">
+            <span>反转 Y 轴</span>
+            <input id="set-inverty" type="checkbox" />
+          </label>
+        </div>
+        <button id="settings-close" class="primary-btn">完成</button>
       </div>
     </div>
 

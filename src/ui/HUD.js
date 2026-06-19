@@ -29,6 +29,11 @@ export class HUD {
       hitmarker: document.getElementById('hitmarker'),
       menu: document.getElementById('menu'),
       pause: document.getElementById('pause'),
+      settings: document.getElementById('settings'),
+      killfeed: document.getElementById('killfeed'),
+      floatlayer: document.getElementById('floatlayer'),
+      dmgDir: document.getElementById('dmg-dir'),
+      lowhp: document.getElementById('lowhp'),
       result: document.getElementById('result'),
       resultTitle: document.getElementById('result-title'),
       resultSub: document.getElementById('result-sub'),
@@ -41,6 +46,7 @@ export class HUD {
     this.mctx = this.el.minimap.getContext('2d');
     this._buildCompass();
     this._flashTimer = 0;
+    this._chKick = 0;
   }
 
   _buildCompass() {
@@ -65,6 +71,7 @@ export class HUD {
   showMenu(v) { this.el.menu.classList.toggle('hidden', !v); }
   showPause(v) { this.el.pause.classList.toggle('hidden', !v); }
   showInventory(v) { this.el.invScreen.classList.toggle('hidden', !v); }
+  showSettings(v) { this.el.settings.classList.toggle('hidden', !v); }
 
   setObjective(t) { this.el.objective.textContent = t; }
   setExtractInfo(t) { this.el.extractInfo.textContent = t; }
@@ -84,16 +91,53 @@ export class HUD {
     this.el.armorText.textContent = Math.ceil(p.armor);
     this.el.staminaFill.style.width = `${(p.stamina / p.maxStamina) * 100}%`;
 
+    // 低血血条变色
+    const hpRatio = hp / p.maxHp;
+    this.el.hpFill.style.filter = hpRatio < 0.3 ? 'saturate(1.4) brightness(1.1)' : '';
+
     const w = p.weapon;
     this.el.weaponName.textContent = w.reloading ? `${w.name} · 换弹中…` : w.name;
     this.el.ammoMag.textContent = w.mag;
     this.el.ammoReserve.textContent = w.reserve;
     this.el.ammoMag.style.color = w.mag === 0 ? '#d23b2e' : '';
 
-    // 准星随开镜收紧
-    const size = 28 - p.ads * 16;
+    // 动态准星：开镜收紧，移动 / 开火扩散
+    const move = p._moving ? (p._sprinting ? 16 : p.crouching ? 4 : 9) : 0;
+    const size = (26 - p.ads * 15) + move + this._chKick;
     this.el.crosshair.style.width = `${size}px`;
     this.el.crosshair.style.height = `${size}px`;
+  }
+
+  onFire() { this._chKick = Math.min(22, this._chKick + 6); }
+
+  lowHp(v) { this.el.lowhp.classList.toggle('show', !!v); }
+
+  killFeed(text, crit = false) {
+    const div = document.createElement('div');
+    div.className = `kf-item${crit ? ' crit' : ''}`;
+    div.innerHTML = `<span class="kf-icon">☠</span> ${text}`;
+    this.el.killfeed.prepend(div);
+    while (this.el.killfeed.children.length > 5) this.el.killfeed.lastChild.remove();
+    setTimeout(() => div.remove(), 4200);
+  }
+  clearKillFeed() { if (this.el.killfeed) this.el.killfeed.innerHTML = ''; }
+
+  floatDamage(x, y, amount, crit = false) {
+    const div = document.createElement('div');
+    div.className = `float-dmg${crit ? ' crit' : ''}`;
+    div.textContent = crit ? `${amount}!` : amount;
+    div.style.left = `${x}px`;
+    div.style.top = `${y}px`;
+    this.el.floatlayer.appendChild(div);
+    setTimeout(() => div.remove(), 800);
+  }
+
+  damageDirection(rel) {
+    const div = document.createElement('div');
+    div.className = 'dmg-arrow';
+    div.style.transform = `rotate(${rel}rad)`;
+    this.el.dmgDir.appendChild(div);
+    setTimeout(() => div.remove(), 900);
   }
 
   setLoot(value, kills) {
@@ -138,7 +182,8 @@ export class HUD {
     this._flashTimer = 0.25;
   }
 
-  hitmarker() {
+  hitmarker(crit = false) {
+    this.el.hitmarker.classList.toggle('crit', crit);
     this.el.hitmarker.classList.add('show');
     clearTimeout(this._hmT);
     this._hmT = setTimeout(() => this.el.hitmarker.classList.remove('show'), 90);
@@ -149,6 +194,7 @@ export class HUD {
       this._flashTimer -= dt;
       if (this._flashTimer <= 0) this.el.damageFlash.style.boxShadow = 'inset 0 0 160px 40px rgba(210, 59, 46, 0)';
     }
+    if (this._chKick > 0) this._chKick = Math.max(0, this._chKick - dt * 60);
   }
 
   drawMinimap(world, player, enemies, loot, extracts) {
